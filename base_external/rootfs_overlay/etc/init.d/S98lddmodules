@@ -20,6 +20,19 @@ case "$1" in
             modprobe hello || echo "modprobe hello failed"
         else
             echo "modprobe not found!"
+        fi 
+        
+        echo "Loading aesdchar module"
+        insmod /lib/modules/$(uname -r)/extra/aesdchar.ko
+
+        # Ensure any stale regular file is removed
+        if [ -e /dev/aesdchar ] && [ ! -c /dev/aesdchar ]; then
+            rm -f /dev/aesdchar
+        fi
+        major=$(awk '$2=="aesdchar" {print $1}' /proc/devices)
+        if [ -n "$major" ]; then
+            mknod /dev/aesdchar c "$major" 0
+            chmod 666 /dev/aesdchar
         fi
         ;;
     stop)
@@ -39,6 +52,11 @@ case "$1" in
             /usr/bin/scull_unload || echo "scull_unload failed"
         else
             echo "scull_unload script not found!"
+        fi
+
+        if command -v rmmod >/dev/null 2>&1; then
+            echo "Unloading aesdchar module"
+            rmmod aesdchar 2>/dev/null || cho "rmmod aesdchar failed"
         fi
         ;;
     restart)
